@@ -11,198 +11,199 @@ if (!isset($_SESSION['user_id'])) {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Control de Riego</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
     <style>
-        @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.6; }
-            100% { opacity: 1; }
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: #0f172a; 
+            color: #f8fafc; 
+            padding: 20px;
         }
-
-        /* Clase para tarjetas en alerta */
-        .card-alerta {
-            border: 2px solid #ef4444 !important;
-            animation: pulse 1.5s infinite;
-            background: rgba(239, 68, 68, 0.1) !important;
+        
+        .card-custom { 
+            background: #1e293b; 
+            border-radius: 16px; 
+            border: 1px solid #334155; 
+            color: #f8fafc;
+            text-align: center;
+            padding: 20px;
+            height: 100%;
+            transition: transform 0.2s;
         }
-        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 40px; display: flex; flex-direction: column; align-items: center; }
-        .header { width: 100%; max-width: 1000px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .logout { color: #ef4444; text-decoration: none; font-weight: bold; }
-        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; width: 100%; max-width: 1000px; }
-        .card { background: #1e293b; border-radius: 16px; padding: 25px; text-align: center; border: 1px solid #334155; }
-        .card h2 { font-size: 1rem; color: #94a3b8; margin: 0 0 15px 0; text-transform: uppercase; }
+        .card-custom:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        
+        .card-title-custom { font-size: 1rem; color: #94a3b8; text-transform: uppercase; margin-bottom: 15px; }
         .value { font-size: 2.5rem; font-weight: 700; margin: 10px 0; }
-        .status-badge { padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: inline-block; }
-        .status-ok { background: rgba(16, 185, 129, 0.2); color: #10b981; }
-        .status-alert { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
-        .status-off { background: rgba(148, 163, 184, 0.1); color: #94a3b8; }
-        #btn-bomba { background: #3b82f6; color: white; padding: 12px 25px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 30px; font-size: 1rem; }
+        
+        .badge-custom { padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: inline-block; }
+        .badge-ok { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+        .badge-alert { background: rgba(239, 68, 68, 0.2); color: #ef4444; animation: pulse 1.5s infinite; }
+        .badge-off { background: rgba(148, 163, 184, 0.1); color: #94a3b8; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+        .card-alerta { border: 2px solid #ef4444 !important; background: rgba(239, 68, 68, 0.1) !important; }
     </style>
 </head>
 <body>
 
-<div id="alerta-global" style="display: none; width: 100%; max-width: 1000px; background: #ef4444; color: white; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 1.2rem; margin-bottom: 20px; animation: pulse 1.5s infinite;">
-        ⚠️ ¡PELIGRO! Temperatura Alta
-    </div>
+    <div class="container-fluid">
+        <div id="alerta-global" class="alert alert-danger text-center fw-bold d-none mb-4" style="animation: pulse 1.5s infinite;" role="alert">
+            ⚠️ ¡PELIGRO! Temperatura Alta
+        </div>
 
-        <div class="header">
-        <h1>Sistema de Riego</h1>
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <span style="color: #94a3b8; font-size: 0.9em;">
-                👤 <?= htmlspecialchars($_SESSION['user_email'] ?? 'Usuario') ?>
-            </span>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 rounded-3 shadow-sm border border-secondary">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" href="index.php">
+                    <i class="bi bi-flower1 text-success me-2"></i>Sistema de Riego
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto align-items-center">
+                        <li class="nav-item me-3">
+                            <span class="nav-link text-secondary">
+                                <i class="bi bi-person-circle me-1"></i><?= htmlspecialchars($_SESSION['user_email'] ?? 'Usuario') ?>
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-primary fw-bold" href="perfil.php">Mi Perfil</a>
+                        </li>
+                        <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin'): ?>
+                        <li class="nav-item">
+                            <a class="nav-link text-success fw-bold" href="admin_usuarios.php">Usuarios</a>
+                        </li>
+                        <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                            <a class="btn btn-outline-info btn-sm fw-bold" href="exportar_csv.php">
+                                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Exportar CSV
+                            </a>
+                        </li>
+                        <?php endif; ?>
+                        <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                            <a class="btn btn-outline-danger btn-sm fw-bold" href="logout.php">Cerrar Sesión</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
 
-            <!-- NUEVO BOTÓN DE PERFIL -->
-            <a href="perfil.php" style="color: #3b82f6; text-decoration: none; font-size: 0.9em; font-weight: bold;">Mi Perfil</a>
-            
-            <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin'): ?>
-                <a href="admin_usuarios.php" style="color: #10b981; text-decoration: none; font-size: 0.9em; font-weight: bold;">Usuarios</a>
-            <?php endif; ?>
+        <div class="row g-4">
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card-custom" id="card-temp">
+                    <div class="card-title-custom">Temperatura</div>
+                    <div class="value" id="temperatura">-- °C</div>
+                    <div id="temp-status" class="badge-custom badge-off">Normal</div>
+                </div>
+            </div>
 
-            <a href="logout.php" class="logout">Cerrar Sesión</a>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card-custom">
+                    <div class="card-title-custom">Humedad Tierra</div>
+                    <div class="value" id="humedad">-- %</div>
+                </div>
+            </div>
+
+            <!-- Tarjeta de Estado del Agua (Solo contador) -->
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card-custom" id="card-agua">
+                    <div class="card-title-custom">Estado del Agua</div>
+                    <div class="value" id="agua" style="font-size: 1.8rem; margin-top: 15px;">--</div>
+                    <div id="agua-status" class="badge-custom badge-ok mb-2">Suficiente</div>
+                    
+                    <div class="mt-2 text-secondary small">
+                        Activaciones: <span id="contador-bomba" class="fw-bold text-white">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card-custom">
+                    <div class="card-title-custom">Bomba</div>
+                    <div class="value" id="bomba">--</div>
+                    <div id="bomba-status" class="badge-custom badge-off">Apagada</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-success text-center mt-5 fw-bold" role="alert">
+            🤖 Sistema en Modo Automático (Controlado por Sensores)
         </div>
     </div>
 
-
-    <div class="dashboard">
-        <div class="card">
-            <h2>Temperatura</h2>
-            <div class="value" id="temperatura">-- °C</div>
-            <div id="temp-status" class="status-badge status-off">Normal</div>
-        </div>
-        <div class="card">
-            <h2>Humedad Tierra</h2>
-            <div class="value" id="humedad">-- %</div>
-        </div>
-        <div class="card">
-            <h2>Peso Tanque</h2>
-            <div class="value" id="peso">-- g</div>
-            <div id="peso-status" class="status-badge status-ok">Suficiente</div>
-        </div>
-        <div class="card">
-            <h2>Bomba</h2>
-            <div class="value" id="bomba">--</div>
-            <div id="bomba-status" class="status-badge status-off">Apagada</div>
-        </div>
-    </div>
-
-        <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin'): ?>
-        <button id="btn-bomba" onclick="toggleBomba()">Cargando...</button>
-    <?php else: ?>
-        <p style="color: #94a3b8; margin-top: 30px; font-size: 0.9em;">
-            🔒 Solo los administradores pueden controlar la bomba.
-        </p>
-    <?php endif; ?>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
-    // 1. Función principal para actualizar los datos en tiempo real
-    function actualizar() {
-        fetch('api_latest.php')
-            .then(res => res.json())
-            .then(data => {
-                if (!data) return;
+        function actualizar() {
+            fetch('api_latest.php')
+                .then(res => res.json())
+                .then(data => {
+                    if (!data) return;
 
-                // Actualizar los textos de los valores
-                document.getElementById('temperatura').textContent = (data.temperatura ? data.temperatura.toFixed(1) : '--') + ' °C';
-                document.getElementById('humedad').textContent = (data.humedad ? data.humedad.toFixed(0) : '--') + ' %';
-                document.getElementById('peso').textContent = (data.peso ? data.peso.toFixed(1) : '--') + ' g';
+                    document.getElementById('temperatura').textContent = (data.temperatura ? data.temperatura.toFixed(1) : '--') + ' °C';
+                    document.getElementById('humedad').textContent = (data.humedad ? data.humedad.toFixed(0) : '--') + ' %';
+                    
+                    // Mostrar contador de activaciones
+                    document.getElementById('contador-bomba').textContent = data.contador_encendidos || 0;
 
-                // --- LÓGICA DE LA BOMBA ---
-                const estaEncendida = (data.bomba_encendida == 1);
-                const bombaVal = document.getElementById('bomba');
-                const bombaBadge = document.getElementById('bomba-status');
-                if (estaEncendida) {
-                    bombaVal.textContent = 'ON'; 
-                    bombaVal.style.color = '#10b981';
-                    bombaBadge.textContent = 'Encendida'; 
-                    bombaBadge.className = 'status-badge status-ok';
-                } else {
-                    bombaVal.textContent = 'OFF'; 
-                    bombaVal.style.color = '#ef4444';
-                    bombaBadge.textContent = 'Apagada'; 
-                    bombaBadge.className = 'status-badge status-off';
-                }
+                    const estaEncendida = (data.bomba_encendida == 1);
+                    const bombaVal = document.getElementById('bomba');
+                    const bombaBadge = document.getElementById('bomba-status');
+                    if (estaEncendida) {
+                        bombaVal.textContent = 'ON'; bombaVal.style.color = '#10b981';
+                        bombaBadge.textContent = 'Encendida'; bombaBadge.className = 'badge-custom badge-ok';
+                    } else {
+                        bombaVal.textContent = 'OFF'; bombaVal.style.color = '#ef4444';
+                        bombaBadge.textContent = 'Apagada'; bombaBadge.className = 'badge-custom badge-off';
+                    }
 
-                // --- LÓGICA DE ALERTAS VISUALES ---
-                const alertaGlobal = document.getElementById('alerta-global');
-                const cardTemperatura = document.getElementById('temperatura').parentElement;
-                const cardPeso = document.getElementById('peso').parentElement;
-                const badgeTemp = document.getElementById('temp-status'); 
-                const badgePeso = document.getElementById('peso-status'); 
-                let mensajesAlerta = [];
+                    const alertaGlobal = document.getElementById('alerta-global');
+                    const cardTemp = document.getElementById('card-temp');
+                    const cardAgua = document.getElementById('card-agua');
+                    const badgeTemp = document.getElementById('temp-status'); 
+                    const badgeAgua = document.getElementById('agua-status');
+                    const aguaVal = document.getElementById('agua');
+                    let mensajesAlerta = [];
 
-                // 1. Alerta de Temperatura (Umbral: 45°C)
-                if (data.temperatura >= 45.0) {
-                    cardTemperatura.classList.add('card-alerta');
-                    badgeTemp.textContent = '¡Peligro!';
-                    badgeTemp.className = 'status-badge status-alert';
-                    mensajesAlerta.push("🌡️ ¡Temperatura ALTA (" + data.temperatura.toFixed(1) + "°C)!");
-                } else {
-                    cardTemperatura.classList.remove('card-alerta');
-                    badgeTemp.textContent = 'Normal';
-                    badgeTemp.className = 'status-badge status-ok';
-                }
+                    if (data.temperatura >= 45.0) {
+                        cardTemp.classList.add('card-alerta');
+                        badgeTemp.textContent = '¡Peligro!'; badgeTemp.className = 'badge-custom badge-alert';
+                        mensajesAlerta.push("🌡️ ¡Temperatura ALTA (" + data.temperatura.toFixed(1) + "°C)!");
+                    } else {
+                        cardTemp.classList.remove('card-alerta');
+                        badgeTemp.textContent = 'Normal'; badgeTemp.className = 'badge-custom badge-ok';
+                    }
 
-                // 2. Alerta de Peso (Umbral: 25g)
-                if (data.peso < 25.0 && data.peso > 0) {
-                    cardPeso.classList.add('card-alerta');
-                    badgePeso.textContent = '¡Llenar!';
-                    badgePeso.className = 'status-badge status-alert';
-                    mensajesAlerta.push("💧 ¡Tanque CASI VACÍO (" + data.peso.toFixed(1) + "g)!");
-                } else if (data.peso === 0) {
-                    cardPeso.classList.add('card-alerta');
-                    badgePeso.textContent = '¡Vacío!';
-                    badgePeso.className = 'status-badge status-alert';
-                    mensajesAlerta.push("💧 ¡TANQUE VACÍO!");
-                } else {
-                    cardPeso.classList.remove('card-alerta');
-                    badgePeso.textContent = 'Suficiente';
-                    badgePeso.className = 'status-badge status-ok';
-                }
+                    if (data.alerta_agua_baja == 1) {
+                        aguaVal.textContent = '¡RELLENAR!'; aguaVal.style.color = '#ef4444';
+                        badgeAgua.textContent = 'Agua Baja'; badgeAgua.className = 'badge-custom badge-alert';
+                        cardAgua.classList.add('card-alerta');
+                        mensajesAlerta.push("💧 ¡ATENCIÓN! La bomba se ha activado 4 veces. ¡El agua se está acabando!");
+                    } else {
+                        aguaVal.textContent = 'OK'; aguaVal.style.color = '#10b981';
+                        badgeAgua.textContent = 'Suficiente'; badgeAgua.className = 'badge-custom badge-ok';
+                        cardAgua.classList.remove('card-alerta');
+                    }
 
-                // 3. Mostrar u ocultar el banner global de alertas
-                if (mensajesAlerta.length > 0) {
-                    alertaGlobal.textContent = mensajesAlerta.join(" | ");
-                    alertaGlobal.style.display = 'block';
-                } else {
-                    alertaGlobal.style.display = 'none';
-                }
-                // ---------------------------------
-            })
-            .catch(error => console.error("Error al actualizar:", error)); 
-    }
-
-    // 2. Función para el botón de la bomba
-    function toggleBomba() {
-        fetch('api_toggle.php', { method: 'POST' })
-            .then(res => res.json())
-            .then(data => actualizarBoton(data.estado))
-            .catch(error => console.error("Error al cambiar bomba:", error));
-    }
-
-    // 3. Función para cambiar el color y texto del botón de la bomba
-    function actualizarBoton(encendido) {
-        const btn = document.getElementById('btn-bomba');
-        if (!btn) return; // Si el botón no existe (ej. eres usuario normal), no hace nada
-
-        if (encendido) {
-            btn.textContent = 'Apagar Bomba (Manual)';
-            btn.style.background = '#ef4444'; // Rojo
-        } else {
-            btn.textContent = 'Encender Bomba (Manual)';
-            btn.style.background = '#3b82f6'; // Azul
+                    if (mensajesAlerta.length > 0) {
+                        alertaGlobal.textContent = mensajesAlerta.join(" | ");
+                        alertaGlobal.classList.remove('d-none');
+                    } else {
+                        alertaGlobal.classList.add('d-none');
+                    }
+                })
+                .catch(error => console.error("Error al actualizar:", error)); 
         }
-    }
 
-    // 4. Inicialización de la página
-    actualizar(); // Llamada inicial
-    setInterval(actualizar, 3000); // Actualizar cada 3 segundos
-
-    // Pintamos el botón con su estado real al entrar a la página
-    fetch('api_status.php')
-        .then(res => res.json())
-        .then(data => actualizarBoton(data.bomba_manual == 1))
-        .catch(err => console.error("Error al cargar estado del botón:", err));
-</script>
+        actualizar(); 
+        setInterval(actualizar, 1000); 
+    </script>
 </body>
 </html>

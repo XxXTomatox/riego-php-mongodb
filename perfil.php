@@ -2,7 +2,6 @@
 session_start();
 require 'db.php';
 
-// Proteger la página
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit;
@@ -11,47 +10,37 @@ if (!isset($_SESSION['user_id'])) {
 $mensaje = '';
 $error = '';
 
-// Buscar los datos actuales del usuario en MongoDB
 $usuarioId = new MongoDB\BSON\ObjectId($_SESSION['user_id']);
 $usuario = $usersCollection->findOne(['_id' => $usuarioId]);
 
 if (!$usuario) {
-    // Si por alguna razón el usuario no existe, cerramos sesión
     header("Location: logout.php");
     exit;
 }
 
-// Procesar el formulario cuando se envía
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $nuevo_email = trim($_POST['email'] ?? '');
     $password_actual = $_POST['password_actual'] ?? '';
     $nueva_password = $_POST['nueva_password'] ?? '';
 
-    // 1. Validar que el correo no esté vacío
     if (empty($nuevo_email)) {
         $error = 'El correo electrónico no puede estar vacío.';
     } 
-    // 2. Si el usuario quiere cambiar la contraseña, verificar la actual
     elseif (!empty($nueva_password)) {
         if (!password_verify($password_actual, $usuario['password'])) {
             $error = 'La contraseña actual es incorrecta.';
         } elseif (strlen($nueva_password) < 6) {
             $error = 'La nueva contraseña debe tener al menos 6 caracteres.';
         } else {
-            // Actualizar correo y contraseña
             $nuevaHash = password_hash($nueva_password, PASSWORD_DEFAULT);
             $usersCollection->updateOne(
                 ['_id' => $usuarioId],
-                ['$set' => [
-                    'email' => $nuevo_email,
-                    'password' => $nuevaHash
-                ]]
+                ['$set' => ['email' => $nuevo_email, 'password' => $nuevaHash]]
             );
-            $_SESSION['user_email'] = $nuevo_email; // Actualizar la sesión
+            $_SESSION['user_email'] = $nuevo_email;
             $mensaje = 'Perfil y contraseña actualizados correctamente.';
         }
     } 
-    // 3. Si solo quiere cambiar el correo (dejó la contraseña vacía)
     else {
         $usersCollection->updateOne(
             ['_id' => $usuarioId],
@@ -61,7 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $mensaje = 'Correo electrónico actualizado correctamente.';
     }
     
-    // Recargar los datos del usuario después de la actualización
     $usuario = $usersCollection->findOne(['_id' => $usuarioId]);
 }
 ?>
@@ -69,44 +57,91 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Perfil - Sistema de Riego</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
     <style>
-        body { font-family: sans-serif; background: #0f172a; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .card { background: #1e293b; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); width: 350px; color: #f8fafc; }
-        h2 { text-align: center; margin-bottom: 20px; }
-        label { display: block; margin-top: 10px; color: #94a3b8; font-size: 0.9em; }
-        input { width: 100%; padding: 10px; margin: 5px 0 15px 0; border: 1px solid #334155; border-radius: 6px; box-sizing: border-box; background: #0f172a; color: #f8fafc; }
-        button { width: 100%; padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; }
-        button:hover { background: #2563eb; }
-        .error { color: #ef4444; font-size: 0.9em; margin-bottom: 10px; text-align: center; }
-        .success { color: #10b981; font-size: 0.9em; margin-bottom: 10px; text-align: center; }
-        .link { display: block; text-align: center; margin-top: 15px; color: #94a3b8; text-decoration: none; font-size: 0.9em; }
-        .link:hover { color: #f8fafc; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; }
+        .card-custom { background: #1e293b; border-radius: 16px; border: 1px solid #334155; color: #f8fafc; padding: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .form-control { background: #0f172a; border: 1px solid #334155; color: #f8fafc; }
+        .form-control:focus { background: #0f172a; color: #f8fafc; border-color: #3b82f6; box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25); }
+        .form-label { color: #94a3b8; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h2>Mi Perfil</h2>
-        <?php if($error): ?><div class="error"><?= $error ?></div><?php endif; ?>
-        <?php if($mensaje): ?><div class="success"><?= $mensaje ?></div><?php endif; ?>
-        
-        <form method="POST">
-            <label>Correo Electrónico</label>
-            <input type="email" name="email" value="<?= htmlspecialchars($usuario['email']) ?>" required>
-            
-            <hr style="border-color: #334155; margin: 20px 0;">
-            <p style="color: #94a3b8; font-size: 0.8em; text-align: center; margin-bottom: 10px;">Deja estos campos en blanco si no deseas cambiar tu contraseña.</p>
 
-            <label>Contraseña Actual</label>
-            <input type="password" name="password_actual" placeholder="Tu contraseña actual">
-            
-            <label>Nueva Contraseña</label>
-            <input type="password" name="nueva_password" placeholder="Nueva contraseña (mín. 6 caracteres)">
-            
-            <button type="submit">Actualizar Datos</button>
-        </form>
-        
-        <a href="index.php" class="link">← Volver al Panel Principal</a>
+<div class="container-fluid">
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 rounded-3 shadow-sm border border-secondary">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="index.php">
+                <i class="bi bi-flower1 text-success me-2"></i>Sistema de Riego
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item me-3">
+                        <span class="nav-link text-secondary">
+                            <i class="bi bi-person-circle me-1"></i><?= htmlspecialchars($_SESSION['user_email'] ?? 'Usuario') ?>
+                        </span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-primary fw-bold" href="perfil.php">Mi Perfil</a>
+                    </li>
+                    <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin'): ?>
+                    <li class="nav-item">
+                        <a class="nav-link text-success fw-bold" href="admin_usuarios.php">Usuarios</a>
+                    </li>
+                    <?php endif; ?>
+                    <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                        <a class="btn btn-outline-danger btn-sm fw-bold" href="logout.php">Cerrar Sesión</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENIDO -->
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card-custom">
+                <h2 class="text-center mb-4"><i class="bi bi-person-gear me-2"></i>Mi Perfil</h2>
+                
+                <?php if($error): ?><div class="alert alert-danger text-center"><?= $error ?></div><?php endif; ?>
+                <?php if($mensaje): ?><div class="alert alert-success text-center"><?= $mensaje ?></div><?php endif; ?>
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Correo Electrónico</label>
+                        <input type="email" name="email" class="form-control" value="<?= htmlspecialchars($usuario['email']) ?>" required>
+                    </div>
+                    
+                    <hr class="border-secondary my-4">
+                    <p class="text-secondary text-center small mb-4">Deja estos campos en blanco si no deseas cambiar tu contraseña.</p>
+
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña Actual</label>
+                        <input type="password" name="password_actual" class="form-control" placeholder="Tu contraseña actual">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Nueva Contraseña</label>
+                        <input type="password" name="nueva_password" class="form-control" placeholder="Nueva contraseña (mín. 6 caracteres)">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">Actualizar Datos</button>
+                </form>
+            </div>
+        </div>
     </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
